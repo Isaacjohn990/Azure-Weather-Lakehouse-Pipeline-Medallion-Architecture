@@ -6,11 +6,15 @@ An end-to-end, production-style Data Engineering pipeline on Microsoft Azure tha
 ## 🎯 Problem Statement & Solutions
 ```text
 Basic data pipelines often break down break down when moving into production. This project solves four core data engineering challenges:
+
 • Rigid Ingestion: Hardcoding cities slows down scaling. 
 Solution: A CSV control list drives dynamic pipeline loops so new locations can be added without modifying code.
+
 • Exposed Credentials: Storing API keys inside scripts creates security risks. 
 Solution: Passwords stay locked in a central vault and are fetched securely at runtime via managed identities.
+
 • Messy & Duplicate Data: Nested API responses and repeated runs create messy tables. Solution: Automated Spark transformations flatten files, enforce schemas, and merge records to prevent duplicates.
+
 • Slow Reporting: Querying raw JSON degrades dashboard speed. Solution: A dimensional Star Schema with pre-built weather alert flags powers fast visual slicing.
 ```
 
@@ -34,20 +38,27 @@ Solution: Passwords stay locked in a central vault and are fetched securely at r
 ```
 
 
-🛠️ Tech Stack & Azure Services
+##🛠️ Tech Stack & Azure Services
 ```text
 • Orchestration & Ingestion: Azure Data Factory (ADF) with parameter-driven datasets, Lookup, and ForEach loops
+
 • Security & Governance: Azure Key Vault, System-Assigned Managed Identities, and Unity Catalog External Locations (zero hardcoded secrets or storage keys)
+
 • Data Lake Storage: Azure Data Lake Storage Gen2 (bronze, silver, gold containers)
+
 • Compute & Transformation: Azure Databricks (Serverless Compute), PySpark, and Delta Lake (MERGE upserts & Window deduplication)
+
 • Data Modeling & BI: Kimball Star Schema (dim_city, dim_date, fact_weather_hourly) & Power BI Desktop
 
 ```
 
-📊 Dimensional Data Model (Gold Layer)
+##📊 Dimensional Data Model (Gold Layer)
+
 ```text
 • City Dimension: Stores unique city identifiers, names, countries, and coordinates.
+
 • Date Dimension: Breaks timestamps into year, month, day, and hour attributes for time-based filtering.
+
 • Hourly Weather Fact: Links to both dimensions and tracks temperature, humidity, wind speed, and derived alert flags (such as extreme heat warnings, high wind alerts, and overall comfort levels).
 
 ```
@@ -67,28 +78,39 @@ Solution: Passwords stay locked in a central vault and are fetched securely at r
 ```
 
 
-🚀 Key Engineering Highlights
+##🚀 Key Engineering Highlights
 
 ```text
 1. Zero-Secret Security: ADF authenticates to Azure Key Vault via Managed Identity to retrieve the OpenWeather API key dynamically at runtime, while Databricks accesses ADLS Gen2 through a Unity Catalog Access Connector.
+
 2. Metadata-Driven Scalability: Adding new global cities requires only a new row in cities.csv—zero pipeline code changes needed.
+
 3. Idempotent Delta Lake Pipelines: Implemented Window-based deduplication and Delta MERGE upserts across Silver and Gold layers to prevent duplicate records across scheduled runs.
+
 4. Dimensional Star Schema: Modeled dim_city, dim_date, and fact_weather_hourly with derived business flags (heat_alert_flag, high_wind_flag, comfort_category) for fast BI slicing.
 
 ```
 
-📈 Dashboard Preview
+##📈 Dashboard Preview
 
+```text
 (Open the .pbix file in the powerbi/ folder using Power BI Desktop to explore the interactive report.)
 
+```
 
-🚀 Setup & Deployment Guide
+
+
+##🚀 Setup & Deployment Guide
 
 ```text
 1. Provision Storage & Vault: Create a Data Lake Gen2 account with bronze, silver, and gold containers, plus a Key Vault holding your weather API key.
+
 2. Configure Security: Enable a Managed Identity on your Data Factory instance and grant it read access to your Key Vault secrets.
+
 3.Upload Control File: Place your target cities CSV inside the metadata container path.
+
 4. Connect Databricks: Link your workspace to storage using Unity Catalog external locations and import the two transformation notebooks.
+
 5. Trigger Pipeline: Publish your Data Factory pipeline and run a manual or scheduled trigger to populate all three layers.
 
 
