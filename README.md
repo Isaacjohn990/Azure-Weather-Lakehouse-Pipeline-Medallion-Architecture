@@ -77,6 +77,20 @@ Solution: Passwords stay locked in a central vault and are fetched securely at r
 
 ```
 
+📈 Dashboard Preview
+
+(Open the .pbix file in the powerbi/ folder using Power BI Desktop to explore the interactive report.)
+
+
+🚀 Setup & Deployment Guide
+
+```text
+1. Provision Storage & Vault: Create a Data Lake Gen2 account with bronze, silver, and gold containers, plus a Key Vault holding your weather API key.
+2. Configure Security: Enable a Managed Identity on your Data Factory instance and grant it read access to your Key Vault secrets.
+3.Upload Control File: Place your target cities CSV inside the metadata container path.
+4. Connect Databricks: Link your workspace to storage using Unity Catalog external locations and import the two transformation notebooks.
+5. Trigger Pipeline: Publish your Data Factory pipeline and run a manual or scheduled trigger to populate all three layers.
+
 
 
 
