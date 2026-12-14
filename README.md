@@ -1,7 +1,18 @@
-# 🌦️An Azure Metadata-Driven Weather Lakehouse
+# 🌦️ Azure Weather Data Lakehouse
 
 An end-to-end, production-style Data Engineering pipeline on Microsoft Azure that ingests live global weather telemetry from the OpenWeather REST API, processes it through a **Medallion Architecture (Bronze → Silver → Gold)** using Delta Lake, and serves a dimensional **Star Schema** to Power BI.
 
+
+## 🎯 Problem Statement & Solutions
+```text
+Basic data pipelines often break down break down when moving into production. This project solves four core data engineering challenges:
+• Rigid Ingestion: Hardcoding cities slows down scaling. 
+Solution: A CSV control list drives dynamic pipeline loops so new locations can be added without modifying code.
+• Exposed Credentials: Storing API keys inside scripts creates security risks. 
+Solution: Passwords stay locked in a central vault and are fetched securely at runtime via managed identities.
+• Messy & Duplicate Data: Nested API responses and repeated runs create messy tables. Solution: Automated Spark transformations flatten files, enforce schemas, and merge records to prevent duplicates.
+• Slow Reporting: Querying raw JSON degrades dashboard speed. Solution: A dimensional Star Schema with pre-built weather alert flags powers fast visual slicing.
+```
 
 
 ## 🏗️ Architecture Overview
@@ -33,6 +44,14 @@ An end-to-end, production-style Data Engineering pipeline on Microsoft Azure tha
 
 ```
 
+📊 Dimensional Data Model (Gold Layer)
+```text
+• City Dimension: Stores unique city identifiers, names, countries, and coordinates.
+• Date Dimension: Breaks timestamps into year, month, day, and hour attributes for time-based filtering.
+• Hourly Weather Fact: Links to both dimensions and tracks temperature, humidity, wind speed, and derived alert flags (such as extreme heat warnings, high wind alerts, and overall comfort levels).
+
+```
+
 ## 📂 Repository Structure
 
 ```text
@@ -57,6 +76,8 @@ An end-to-end, production-style Data Engineering pipeline on Microsoft Azure tha
 4. Dimensional Star Schema: Modeled dim_city, dim_date, and fact_weather_hourly with derived business flags (heat_alert_flag, high_wind_flag, comfort_category) for fast BI slicing.
 
 ```
+
+
 
 
 
