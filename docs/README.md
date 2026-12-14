@@ -1,10 +1,10 @@
 ## 📊Project Screenshot
 
 ### Power BI Executive Weather Dashboard
-![Power BI Dashboard](docs/azure_weather_lakehouse_dashboard.png)
+![Power BI Dashboard](azure_weather_lakehouse_dashboard.png)
 
 ### Azure Databricks Serverless Workflow (Silver → Gold)
-![Databricks Workflow](docs/databricks_workflow.png)
+![Databricks Workflow](databricks_workflow.png)
 
 ### Azure Data Factory Ingestion Pipeline (Source → Bronze)
-![ADF Pipeline](docs/adf_pipeline.png)
+![ADF Pipeline](adf_pipeline.png)
