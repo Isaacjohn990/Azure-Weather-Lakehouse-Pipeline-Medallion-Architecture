@@ -117,15 +117,18 @@ I never join on `city_name`. `city_id` is the stable key. if the name changes fr
 - **Quarantine:** Rows failing DQ checks go to silver_quarantine table for investigation, not dropped silently
 - **Dependency Handling:** silver_to_gold stays Blocked until bronze_to_silver succeeds
 
-## 🛠️ Tech Stack & Azure Services
+## 🛠️ Tech Stack 
 
-- **Orchestration & Ingestion:** Azure Data Factory (ADF) with parameter-driven datasets, Lookup, and ForEach loops
-
-- **Security & Governance:** Azure Key Vault, System-Assigned Managed Identities, and Unity Catalog External Locations (zero hardcoded secrets or storage keys)
-
-- **Data Lake Storage:** Azure Data Lake Storage Gen2 (bronze, silver, gold containers)
-
-- **Compute & Transformation:** Azure Databricks (Serverless Compute), PySpark, and Delta Lake (MERGE upserts & Window deduplication)
+| Layer | Technology |
+| :--- | :--- |
+| **Ingestion** | Azure Data Factory (Web, Lookup, ForEach, Copy) |
+| **Storage** | Azure Data Lake Storage Gen2 (ADLS) |
+| **Processing** | Azure Databricks (PySpark, Serverless Compute) |
+| **Format** | Delta Lake (Bronze / Silver / Gold) |
+| **Secrets** | Azure Key Vault |
+| **Orchestration** | ADF Triggers (Hourly) + Databricks Workflows |
+| **Visualization** | Power BI |
+| **Monitoring** | Azure Monitor + ADF Alerts |
 
 - **Data Modeling & BI:** Kimball Star Schema (dim_city, dim_date, fact_weather_hourly) & Power BI Desktop
 
@@ -161,6 +164,14 @@ I never join on `city_name`. `city_id` is the stable key. if the name changes fr
    `OpenWeather-API-Key`
 3. **Run Databricks:** Attach bronze_to_silver and silver_to_gold to Serverless Compute and Run
 4. **AllConnect Power BI:** Connect to Databricks SQL → Gold table → Refresh
+
+## 📈 Sample Gold Table
+
+| date | city | avg_temp_c |
+| :--- | :--- | :--- |
+| 2026-05-01 | Lagos | 29.5 |
+| 2026-05-01 | Abuja | 31.2 |
+| 2026-05-01 | London | 14.2 |
 
 ## 📈 Dashboard Preview
 
