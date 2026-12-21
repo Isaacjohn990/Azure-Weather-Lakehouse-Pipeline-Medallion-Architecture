@@ -1,7 +1,30 @@
 # 🌦️ Azure Weather Lakehouse Pipeline — Medallion Architecture
 
-An end-to-end, production-style Data Engineering pipeline on Microsoft Azure that ingests live global weather telemetry from the OpenWeather REST API, processes it through a **Medallion Architecture (Bronze → Silver → Gold)** using Delta Lake, and serves a dimensional **Star Schema** to Power BI.
+End-to-end weather data pipeline that ingests live weather data for multiple cities from OpenWeather API, transforms it through Bronze → Silver → Gold layers in Databricks, and serves it to Power BI for analytics.
 
+Built with **Azure Data Factory, Azure Databricks, Delta Lake, ADLS Gen2 & Power BI.**
+
+---
+
+## 📊 What It Does
+
+Every hour, the pipeline:
+1. Fetches current weather for 5+ cities from OpenWeather API
+2. Stores raw JSON in Bronze (ADLS Gen2)
+3. Cleans, flattens & validates it in Silver
+4. Aggregates daily averages & trends in Gold
+5. Power BI reads Gold for live dashboard
+
+**Cities tracked:** Lagos, Abuja, Kano, London, New York
+
+
+**Dashboard answers:**
+- Which city is hottest / coldest right now?
+- 7-day temperature trend per city
+- Humidity vs Temperature correlation
+- Daily average temperature by city
+
+---
 
 ## 🎯 Problem Statement & Solutions
 
@@ -18,24 +41,55 @@ Solution: Passwords stay locked in a central vault and are fetched securely at r
 -  **Slow Reporting:** Querying raw JSON degrades dashboard speed. Solution: A dimensional Star Schema with pre-built weather alert flags powers fast visual slicing.
 
 
-
 ## 🏗️ Architecture Overview
-```text
-[OpenWeather REST API] ──▶ [Azure Data Factory (Metadata-Driven ELT)] ──▶ [ADLS Gen2: Bronze (Raw JSON)]
-                                      │                                              │
-                             [Azure Key Vault]                                       ▼
-                            (Managed Identity)                        [Azure Databricks (Serverless PySpark)]
-                                                                                     │
-                                                                      [ADLS Gen2: Silver (Cleansed Delta)]
-                                                                                     │
-                                                                      [ADLS Gen2: Gold (Star Schema)]
-                                                                                     │
-                                                                                     ▼
-                                                                      [Unity Catalog & Power BI Dashboard]
 
+OpenWeather API
+      ↓
+Azure Data Factory (Web + Lookup + ForEach + Copy)
+      ↓
+ADLS Gen2 - Bronze (Raw JSON)
+      ↓
+Databricks - Bronze → Silver (Cleaned Delta)
+      ↓
+Databricks - Silver → Gold (Aggregated Delta)
+      ↓
+Power BI (Live Dashboard)
 
+---
 
-```
+## 🔄 Pipeline Flow
+
+### 1. Ingestion - ADF Pipeline: `Weather_Ingestion_Pipeline`
+
+| Activity | Type | What it does |
+| :--- | :--- | :--- |
+| `Get_Api_Key` | Web | Gets OpenWeather API key from Key Vault |
+| `Lookup_cities` | Lookup | Reads list of cities from config file |
+| `ForEach_city` | ForEach | Loops through each city |
+| `Copy data1` | Copy Data | Calls API per city → Writes raw JSON to Bronze |
+
+**ADLS Path:** `abfss://bronze@<storage>.dfs.core.windows.net/weather/raw/YYYY/MM/DD/HH/city.json`
+
+### 2. Transformation - Databricks Notebooks
+
+**Notebook 1: `bronze_to_silver`**
+- Reads raw JSON from Bronze
+- Flattens `main.temp`, `main.humidity`, `weather[0].description`, `wind.speed`
+- Converts Kelvin → Celsius
+- Adds `ingestion_timestamp`, `city_id`
+- Writes to Silver Delta table
+
+**Notebook 2: `silver_to_gold`**
+- Reads Silver
+- Aggregates: Daily Avg Temp, Max Temp, Min Temp, Avg Humidity per city
+- Writes to Gold Delta table for Power BI
+
+**Dependency:** `silver_to_gold` is blocked until `bronze_to_silver` succeeds. Bronze must finish before Silver → Gold.
+
+### 3. Serving - Power BI
+Power BI connects directly to Gold Delta table via Databricks SQL connector. Refresh: Hourly.
+
+---
 
 ## ✅ Data Quality Checks
 
@@ -51,13 +105,17 @@ I never join on `city_name`. `city_id` is the stable key. if the name changes fr
 - **Duplicate check:** 1 record per `city_id + timestamp` - no duplicates
 - **Range check:** `temperature` must be between -20°C and 60°C
 - **Row count validation:** Bronze vs Silver count is logged on every run - we know exactly how many rows were dropped and why
+- 
 
-```python
-# Example check from the notebook
-assert silver_df.filter(col("temperature").isNull()).count() == 0
-
-```
-
+## 🔁 Reliability & Failure Handling
+ **What happens if OpenWeather API is down at 2am?**
+ The pipeline doesn't just die silently
+ 
+- **ADF Retry Policy:** 3 retries, 30s interval on Web (API) + Copy activities, Timeout 0.01:00:00 (1 hour)
+- **Idempotent Loads:** Delta MERGE ensures re-running after a failure doesn't duplicate data
+- **Alerting:** Azure Monitor alerts on Failed Pipeline Runs → Email notification
+- **Quarantine:** Rows failing DQ checks go to silver_quarantine table for investigation, not dropped silently
+- **Dependency Handling:** silver_to_gold stays Blocked until bronze_to_silver succeeds
 
 ## 🛠️ Tech Stack & Azure Services
 
@@ -84,45 +142,29 @@ assert silver_df.filter(col("temperature").isNull()).count() == 0
 ## 📂 Repository Structure
 
 ```text
-├── adf/                            # Auto-synced ADF pipelines, datasets & linked services
+├── adf/
+│   └── Weather_Ingestion_Pipeline.json
 ├── databricks/
-│   ├── 01_bronze_to_silver.ipynb   # JSON flattening, schema casting, deduplication & Delta MERGE
-│   └── 02_silver_to_gold.ipynb     # Star Schema modeling, derived metrics & Unity Catalog registration
-├── metadata/
-│   └── cities.csv                  # Control table driving multi-city API ingestion
+│   ├── bronze_to_silver.ipynb
+│   ├── silver_to_gold.ipynb
+│   └── 00_data_quality_checks.py
 ├── powerbi/
-│   └── skypulse_weather_dashboard.pbix
-└── docs/                           # Architecture & dashboard screenshots
+│   └── Weather_Dashboard.pbix
+├── README.md
 ```
 
+## 🚀 How To Run It
 
-## 🚀 Key Engineering Highlights
-
-1.  **Zero-Secret Security:** ADF authenticates to Azure Key Vault via Managed Identity to retrieve the OpenWeather API key dynamically at runtime, while Databricks accesses ADLS Gen2 through a Unity Catalog Access Connector.
-
-2.  **Metadata-Driven Scalability:** Adding new global cities requires only a new row in cities.csv—zero pipeline code changes needed.
-
-3.  **Idempotent Delta Lake Pipelines:** Implemented Window-based deduplication and Delta MERGE upserts across Silver and Gold layers to prevent duplicate records across scheduled runs.
-
-4. **Dimensional Star Schema:** Modeled dim_city, dim_date, and fact_weather_hourly with derived business flags (heat_alert_flag, high_wind_flag, comfort_category) for fast BI slicing.
-
+1. **Deploy ADF Pipeline:** Import<br>
+   `adf/Weather_Ingestion_Pipeline.json` into ADF
+2. **Set Key Vault:** Store OpenWeather API key in Key Vault as<br>
+   `OpenWeather-API-Key`
+3. **Run Databricks:** Attach bronze_to_silver and silver_to_gold to Serverless Compute and Run
+4. **AllConnect Power BI:** Connect to Databricks SQL → Gold table → Refresh
 
 ## 📈 Dashboard Preview
 
 Open `powerbi/skypulse_weather_dashboard.pbix` in Power BI Desktop to explore the interact.
-
-## 🚀 Setup & Deployment Guide
-
-1. **Provision Storage & Vault:** Create a Data Lake Gen2 account with bronze, silver, and gold containers, plus a Key Vault holding your weather API key.
-
-2. **Configure Security:** Enable a Managed Identity on your Data Factory instance and grant it read access to your Key Vault secrets.
-
-3. **Upload Control File:** Place your target cities CSV inside the metadata container path.
-
-4. **Connect Databricks:** Link your workspace to storage using Unity Catalog external locations and import the two transformation notebooks.
-
-5. **Trigger Pipeline:** Publish your Data Factory pipeline and run a manual or scheduled trigger to populate all three layers.
-
 
 
 
