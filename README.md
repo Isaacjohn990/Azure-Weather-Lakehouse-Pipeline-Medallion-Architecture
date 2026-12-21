@@ -4,19 +4,19 @@ An end-to-end, production-style Data Engineering pipeline on Microsoft Azure tha
 
 
 ## 🎯 Problem Statement & Solutions
-```text
+
 Basic data pipelines often break down when moving into production. This project solves four core data engineering challenges:
 
-• Rigid Ingestion: Hardcoding cities slows down scaling. 
+-  **Rigid Ingestion:** Hardcoding cities slows down scaling. 
 Solution: A CSV control list  (`metadata/cities.csv`) drives dynamic pipeline loops so new locations can be added without modifying code.
 
-• Exposed Credentials: Storing API keys inside scripts creates security risks. 
+-  **Exposed Credentials:** Storing API keys inside scripts creates security risks. 
 Solution: Passwords stay locked in a central vault and are fetched securely at runtime via managed identities.
 
-• Messy & Duplicate Data: Nested API responses and repeated runs create messy tables. Solution: Automated Spark transformations flatten files, enforce schemas, and merge records to prevent duplicates.
+-  **Messy & Duplicate Data:** Nested API responses and repeated runs create messy tables. Solution: Automated Spark transformations flatten files, enforce schemas, and merge records to prevent duplicates.
 
-• Slow Reporting: Querying raw JSON degrades dashboard speed. Solution: A dimensional Star Schema with pre-built weather alert flags powers fast visual slicing.
-```
+-  **Slow Reporting:** Querying raw JSON degrades dashboard speed. Solution: A dimensional Star Schema with pre-built weather alert flags powers fast visual slicing.
+
 
 
 ## 🏗️ Architecture Overview
@@ -77,16 +77,14 @@ Solution: Passwords stay locked in a central vault and are fetched securely at r
 
 ## 🚀 Key Engineering Highlights
 
-```text
-1. Zero-Secret Security: ADF authenticates to Azure Key Vault via Managed Identity to retrieve the OpenWeather API key dynamically at runtime, while Databricks accesses ADLS Gen2 through a Unity Catalog Access Connector.
+1.  **Zero-Secret Security:** ADF authenticates to Azure Key Vault via Managed Identity to retrieve the OpenWeather API key dynamically at runtime, while Databricks accesses ADLS Gen2 through a Unity Catalog Access Connector.
 
-2. Metadata-Driven Scalability: Adding new global cities requires only a new row in cities.csv—zero pipeline code changes needed.
+2.  **Metadata-Driven Scalability:** Adding new global cities requires only a new row in cities.csv—zero pipeline code changes needed.
 
-3. Idempotent Delta Lake Pipelines: Implemented Window-based deduplication and Delta MERGE upserts across Silver and Gold layers to prevent duplicate records across scheduled runs.
+3.  **Idempotent Delta Lake Pipelines:** Implemented Window-based deduplication and Delta MERGE upserts across Silver and Gold layers to prevent duplicate records across scheduled runs.
 
-4. Dimensional Star Schema: Modeled dim_city, dim_date, and fact_weather_hourly with derived business flags (heat_alert_flag, high_wind_flag, comfort_category) for fast BI slicing.
+4. **Dimensional Star Schema:** Modeled dim_city, dim_date, and fact_weather_hourly with derived business flags (heat_alert_flag, high_wind_flag, comfort_category) for fast BI slicing.
 
-```
 
 ## ✅ Data Quality, Reliability & Cost Optimization
 
