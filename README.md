@@ -109,6 +109,7 @@ I never join on `city_name`. `city_id` is the stable key. if the name changes fr
 
 ## 🔁 Reliability & Failure Handling
  **What happens if OpenWeather API is down at 2am?**
+ 
  The pipeline doesn't just die silently
  
 - **ADF Retry Policy:** 3 retries, 30s interval on Web (API) + Copy activities, Timeout 0.01:00:00 (1 hour)
