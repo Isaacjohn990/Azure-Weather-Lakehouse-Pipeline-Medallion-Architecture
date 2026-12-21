@@ -86,13 +86,13 @@ Solution: Passwords stay locked in a central vault and are fetched securely at r
 4. **Dimensional Star Schema:** Modeled dim_city, dim_date, and fact_weather_hourly with derived business flags (heat_alert_flag, high_wind_flag, comfort_category) for fast BI slicing.
 
 
-## ✅ Data Quality, Reliability & Cost Optimization
+## ✅ Data Quality Checks
+- Null check on temperature, humidity
+- Duplicate check on city_id + timestamp
+- Range check: temp between -20 and 60°C
+- Bronze vs Silver row count audit logged
+- Failed checks stop the pipeline (assert) - no bad data reaches Gold
 
-- **Data Quality Checks:** PySpark checks in the Silver pipeline enforce non-null temperature values, reconcile row counts between Bronze and Silver, and verify uniqueness on `(city_id, timestamp)`. Mutable fields like city names are tracked by `city_id` in `dim_city` so upstream naming changes do not break historical joins.
-  
-- **Failure & Retry Logic:** ADF API ingestion activities are configured with a retry policy (`3` retries, `30s` interval) to handle transient OpenWeather API timeouts, paired with failure alerts when retries are exhausted.
-
-- **Cost & Partitioning:** Built on Databricks Serverless Compute to avoid idle cluster billing. `fact_weather_hourly` is partitioned by date / `city_id` and tuned with Delta Lake Auto Optimize and `Z-ORDER` to prune scanned files and keep Power BI queries fast.
 
 ## 📈 Dashboard Preview
 
