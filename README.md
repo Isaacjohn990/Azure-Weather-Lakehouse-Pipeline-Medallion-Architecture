@@ -1,4 +1,4 @@
-# 🌦️ Azure Weather Data Lakehouse
+# 🌦️ Azure Weather Lakehouse Pipeline — Medallion Architecture
 
 An end-to-end, production-style Data Engineering pipeline on Microsoft Azure that ingests live global weather telemetry from the OpenWeather REST API, processes it through a **Medallion Architecture (Bronze → Silver → Gold)** using Delta Lake, and serves a dimensional **Star Schema** to Power BI.
 
@@ -34,6 +34,27 @@ Solution: Passwords stay locked in a central vault and are fetched securely at r
                                                                       [Unity Catalog & Power BI Dashboard]
 
 
+
+```
+
+## ✅ Data Quality Checks
+
+I don't just clean data, I prove its clean. These checks run in  `01_bronze_to_silver.ipynb` and fail the pipeline if they don't pass.
+
+**What if API returns null tempertaure?**
+Rows with null `temperature` are quarantined to `silver_quarantine` and never reach Gold. The pipeline fails fast instead of letting bad data reach Power BI.
+
+**What if city name changes?**
+I never join on `city_name`. `city_id` is the stable key. if the name changes from "Lagos" to "Lagos State", the `city_id` stays the same, so no duplicates.
+
+- **Null check:** `temperature` and `humidity` must never be null
+- **Duplicate check:** 1 record per `city_id + timestamp` - no duplicates
+- **Range check:** `temperature` must be between -20°C and 60°C
+- **Row count validation:** Bronze vs Silver count is logged on every run - we know exactly how many rows were dropped and why
+
+```python
+# Example check from the notebook
+assert silver_df.filter(col("temperature").isNull()).count() == 0
 
 ```
 
@@ -84,14 +105,6 @@ Solution: Passwords stay locked in a central vault and are fetched securely at r
 3.  **Idempotent Delta Lake Pipelines:** Implemented Window-based deduplication and Delta MERGE upserts across Silver and Gold layers to prevent duplicate records across scheduled runs.
 
 4. **Dimensional Star Schema:** Modeled dim_city, dim_date, and fact_weather_hourly with derived business flags (heat_alert_flag, high_wind_flag, comfort_category) for fast BI slicing.
-
-
-## ✅ Data Quality Checks
-- Null check on temperature, humidity
-- Duplicate check on city_id + timestamp
-- Range check: temp between -20 and 60°C
-- Bronze vs Silver row count audit logged
-- Failed checks stop the pipeline (assert) - no bad data reaches Gold
 
 
 ## 📈 Dashboard Preview
