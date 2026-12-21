@@ -7,6 +7,10 @@
 			"metadata": "Data Factory name",
 			"defaultValue": "weather-ADF-isaac"
 		},
+		"lakestorage_databricks_weather_accessToken": {
+			"type": "secureString",
+			"metadata": "Secure string for 'accessToken' of 'lakestorage_databricks_weather'"
+		},
 		"AzureDataLakeStorage_weather_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://azureweatherstorage.dfs.core.windows.net/"
@@ -41,6 +45,9 @@
 				"parameters": {
 					"factoryName": {
 						"value": "[parameters('factoryName')]"
+					},
+					"lakestorage_databricks_weather_accessToken": {
+						"value": "[parameters('lakestorage_databricks_weather_accessToken')]"
 					},
 					"AzureDataLakeStorage_weather_properties_typeProperties_url": {
 						"value": "[parameters('AzureDataLakeStorage_weather_properties_typeProperties_url')]"

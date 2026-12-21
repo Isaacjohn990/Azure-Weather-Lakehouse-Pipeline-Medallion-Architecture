@@ -5,6 +5,9 @@
 		"factoryName": {
 			"value": "weather-ADF-isaac"
 		},
+		"lakestorage_databricks_weather_accessToken": {
+			"value": ""
+		},
 		"AzureDataLakeStorage_weather_properties_typeProperties_url": {
 			"value": "https://azureweatherstorage.dfs.core.windows.net/"
 		},

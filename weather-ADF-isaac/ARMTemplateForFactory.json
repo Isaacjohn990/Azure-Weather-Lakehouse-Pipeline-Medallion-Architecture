@@ -7,6 +7,10 @@
 			"metadata": "Data Factory name",
 			"defaultValue": "weather-ADF-isaac"
 		},
+		"lakestorage_databricks_weather_accessToken": {
+			"type": "secureString",
+			"metadata": "Secure string for 'accessToken' of 'lakestorage_databricks_weather'"
+		},
 		"AzureDataLakeStorage_weather_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://azureweatherstorage.dfs.core.windows.net/"
@@ -31,8 +35,8 @@
 						"type": "WebActivity",
 						"dependsOn": [],
 						"policy": {
-							"timeout": "0.12:00:00",
-							"retry": 0,
+							"timeout": "0.01:00:00",
+							"retry": 3,
 							"retryIntervalInSeconds": 30,
 							"secureOutput": false,
 							"secureInput": false
@@ -116,8 +120,8 @@
 									"type": "Copy",
 									"dependsOn": [],
 									"policy": {
-										"timeout": "0.12:00:00",
-										"retry": 0,
+										"timeout": "0.01:00:00",
+										"retry": 3,
 										"retryIntervalInSeconds": 30,
 										"secureOutput": false,
 										"secureInput": false
@@ -326,6 +330,28 @@
 				"type": "AzureBlobFS",
 				"typeProperties": {
 					"url": "[parameters('AzureDataLakeStorage_weather_properties_typeProperties_url')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/lakestorage_databricks_weather')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureDatabricks",
+				"typeProperties": {
+					"domain": "https://adb-7405617381959408.8.azuredatabricks.net",
+					"accessToken": {
+						"type": "SecureString",
+						"value": "[parameters('lakestorage_databricks_weather_accessToken')]"
+					},
+					"newClusterNodeType": "Standard_DS4_v2",
+					"newClusterNumOfWorker": "1",
+					"newClusterVersion": "14.3.x-scala2.12",
+					"clusterOption": "Fixed",
+					"newClusterInitScripts": []
 				}
 			},
 			"dependsOn": []
